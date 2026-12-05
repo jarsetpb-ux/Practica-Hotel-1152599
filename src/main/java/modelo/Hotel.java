@@ -51,6 +51,39 @@ public class Hotel {
         }
         return null;
     }
+    private Reserva buscarReservaPorHabitacion(Habitacion habitacion) {
+
+        for (Reserva r : reservas) {
+
+            if (r.getHabitacion() == habitacion
+                    && (r.getEstado().equals("ACTIVA")
+                    || r.getEstado().equals("REASIGNADA"))) {
+
+                return r;
+            }
+        }
+        return null;
+    }
+    private ArrayList<String> obtenerTiposSuperiores(String tipo) {
+        ArrayList<String> tipos = new ArrayList<>();
+
+        if (tipo.equals("SENCILLA")) {
+            tipos.add("SENCILLA");
+            tipos.add("DOBLE");
+            tipos.add("SUITE");
+        }
+
+        if (tipo.equals("DOBLE")) {
+            tipos.add("DOBLE");
+            tipos.add("SUITE");
+        }
+
+        if (tipo.equals("SUITE")) {
+            tipos.add("SUITE");
+        }
+
+        return tipos;
+    }
 
     public String registrarHabitacion(String numero, String tipo,
             int capacidad, double precioNoche) {
@@ -206,7 +239,66 @@ public class Hotel {
                 + mejor.getNumero() + ", total $" + total;
     }
     // RF3. Reportar dano - boton "Reportar dano"
-    public String reportarDano(String numero) {
-        return "reportarDano: sin implementar";
+     public String reportarDano(String numero) {
+
+        numero = numero.trim();
+
+        Habitacion afectada = buscarHabitacion(numero);
+
+        if (afectada == null) {
+            return "ERROR: no existe";
+        }
+
+        if (afectada.getEstado().equals("MANTENIMIENTO")) {
+            return "ERROR: ya esta en mantenimiento";
+        }
+
+        if (afectada.getEstado().equals("DISPONIBLE")) {
+
+            afectada.setEstado("MANTENIMIENTO");
+
+            return "Habitacion " + numero
+                    + " pasa a mantenimiento. Estaba disponible";
+        }
+
+        Reserva reserva = buscarReservaPorHabitacion(afectada);
+
+        afectada.setEstado("MANTENIMIENTO");
+
+        if (reserva == null) {
+            return "ERROR: no se encontro la reserva de la habitacion";
+        }
+
+        ArrayList<String> tipos = obtenerTiposSuperiores(
+                afectada.getTipo());
+
+        Habitacion nueva = null;
+
+        for (String tipo : tipos) {
+
+            nueva = buscarHabitacionDisponible(tipo, reserva.getPersonas());
+
+            if (nueva != null) {
+                break;
+            }
+        }
+
+        if (nueva != null) {
+
+            nueva.setEstado("OCUPADA");
+
+            reserva.setHabitacion(nueva);
+            reserva.setEstado("REASIGNADA");
+
+            return reserva.getNombre()
+                    + ": REASIGNADA a la " + nueva.getNumero()
+                    + " (" + nueva.getTipo() + "), total sigue en $"
+                    + reserva.getTotal();
+        }
+
+        reserva.setEstado("CANCELADA");
+
+        return reserva.getNombre()
+                + ": CANCELADA, devolver $" + reserva.getTotal();
     }
 }
